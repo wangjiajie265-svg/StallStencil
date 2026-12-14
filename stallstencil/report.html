@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StallStencil | 画面停滞分析</title><style>
+*{box-sizing:border-box}body{margin:0;background:#10141c;color:#e9f0f8;font:14px system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:auto;padding:32px 28px}header,.flex{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid #303845;padding-bottom:20px}b{font-size:22px;letter-spacing:-.6px}em{color:#a0ebca;font-style:normal}
+small,footer,p{font-size:13px;color:#a8b5ca;line-height:1.8}h1{font-weight:570;font-size:30px;margin-bottom:4px}h3{margin:0;font-size:17px}
+#timeline{height:46px;position:relative;background:repeating-linear-gradient(90deg,#242d3e 0 1px,transparent 1px 2%),#181e2c;border-radius:6px;margin-top:18px}
+#timeline button,#timeline i{position:absolute;top:8px;bottom:8px;border-radius:3px;background:#8b9ff2;min-width:2px;padding:0}
+#timeline button.on{background:#a1f0cf}#timeline i{background:#fb9b68}#scale{margin-top:5px;color:#93a2bb;font:12px Consolas,monospace}
+section{display:grid;grid-template-columns:30% 1fr;gap:15px;margin:24px 0 14px}
+article,aside{background:#1a2130;border:1px solid #303a4f;border-radius:14px;padding:20px}
+button{cursor:pointer;border:0;background:#242e41;color:#ebf3ff;font:15px Consolas,monospace}
+#items{overflow:auto;max-height:415px;margin-top:16px}
+#items button{display:flex;align-items:center;justify-content:space-between;padding:16px 11px;border-radius:7px;width:100%;margin-bottom:6px}
+#items button.on,#items button:hover{background:#a1f0cf;color:#102721}
+#map{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:16px 0;aspect-ratio:16/8}
+#map i{border-radius:3px}.t0{background:#364054}.t1{background:#86e2c0}.t2{background:#ffae76}.t3{background:#a1aaff}
+.legend{display:flex;flex-wrap:wrap;gap:15px;font-size:12px;color:#b6c4d8}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+footer{margin:20px 0}#details{margin-bottom:0}
+@media(max-width:760px){main{padding:20px 15px}section{display:flex;flex-direction:column-reverse}h1{font-size:23px}#map{gap:2px}article,aside{padding:14px}#items{max-height:210px}}
+</style><main>
+<header><b><em>▥</em> StallStencil</b><small>录屏分析　/　离线报告　 ·　16 × 10 区域</small></header>
+<h1 id="headline"></h1><small id="sub"></small>
+<div id="timeline"></div><div class="flex" id="scale"></div>
+<section><aside><h3>停滞片段</h3><div id="items"></div></aside>
+<article><div class="flex"><h3 id="title">区域证据</h3><em id="ratio"></em></div>
+<div id="map"></div>
+<div class="legend"><span><i class="t1"></i>由动转静</span><span><i class="t2"></i>仍有变化</span><span><i class="t3"></i>新增变化</span><span><i class="t0"></i>原先低活动</span></div>
+<p id="details"></p></article></section><div id="gaps"></div>
+<footer>只展示区域变化统计，未嵌入录屏或声音。时间从首帧起算。静态幻灯片、刻意定格和播放暂停也可能被标出。采样时间缺口单独列出。仅凭录屏无法判断是否为网络问题。</footer>
+</main><script>
+const D=__RESULT__, $=id=>document.getElementById(id),E=D.events, len=Math.max(.001,D.last_sample_s);
+const seconds=t=>t.toFixed(2)+' s', pct=x=>Math.round(x*100)+'%';
+$('headline').textContent='发现 '+E.length+' 段疑似停滞，共 '+seconds(E.reduce((n,e)=>n+e.duration,0));
+$('sub').textContent='末次采样 '+seconds(D.last_sample_s)+'　 /　'+D.samples+' 个时间点　 /　'+D.gaps.length+' 个采样缺口';
+for(let i=0;i<=5;i++){let a=document.createElement('span');a.textContent=seconds(len*i/5);$('scale').append(a)}
+function bar(e,tag){let a=document.createElement(tag);a.style.left=(e.start/len*100)+'%';a.style.width=(e.duration/len*100)+'%';a.title=seconds(e.start)+' → '+seconds(e.end);$('timeline').append(a);return a}
+for(const g of D.gaps){bar(g,'i');const a=document.createElement('p');a.textContent='采样缺口　'+seconds(g.start)+' → '+seconds(g.end);$('gaps').append(a)}
+const buttons=E.map((e,j)=>{
+ let a=bar(e,'button'),b=document.createElement('button'),t=document.createElement('span');t.textContent=seconds(e.duration);
+ b.textContent=String(j+1).padStart(2,'0')+'  /  '+seconds(e.start);b.append(t);$('items').append(b);
+ a.onclick=b.onclick=()=>show(j);return [a,b]});
+function show(j){
+ let e=E[j];buttons.forEach((els,i)=>els.forEach(a=>a.classList.toggle('on',i===j)));
+ $('map').replaceChildren();$('title').textContent=seconds(e.start)+'  →  '+seconds(e.end);
+ $('ratio').textContent=pct(e.support)+' 活跃区域停住';
+ e.tiles.flat().forEach((v,k)=>{let a=document.createElement('i');a.className='t'+v;a.title=(k%16+1)+' × '+(Math.floor(k/16)+1);$('map').append(a)});
+ $('details').textContent='此前活跃 '+e.prior_active+' 格，停滞期间 '+e.moving_tiles+' 格仍有变化。'+(e.resume_fraction===null?'片段在采样边界结束。':'结束时有 '+pct(e.resume_fraction)+' 的停滞区域恢复变化。')
+}
+if(E.length)show(0);else{$('items').textContent='未发现符合条件的片段';$('map').style.display='none';$('details').textContent='没有足够的停滞证据。'}
+</script></html>

@@ -1,0 +1,348 @@
+{
+  "ffmpeg": "9.0.2-essentials_build-www.gyan.dev",
+  "av": "19.1.0",
+  "truth": [
+    [
+      2,
+      3.5
+    ],
+    [
+      5,
+      6.25
+    ],
+    [
+      8,
+      9.75
+    ],
+    [
+      12,
+      13.125
+    ],
+    [
+      15,
+      16.5
+    ],
+    [
+      18,
+      19.25
+    ]
+  ],
+  "overlays": [
+    "clean",
+    "top ticker",
+    "right panel",
+    "bottom strip",
+    "two overlays",
+    "center panel"
+  ],
+  "runs": {
+    "crf22": {
+      "stallstencil": {
+        "hits": 6,
+        "extra": 0,
+        "misses": 0,
+        "events": [
+          [
+            2.0,
+            3.5
+          ],
+          [
+            5.0,
+            6.25
+          ],
+          [
+            8.0,
+            9.75
+          ],
+          [
+            12.0,
+            13.16667
+          ],
+          [
+            15.0,
+            16.5
+          ],
+          [
+            18.0,
+            19.25
+          ]
+        ]
+      },
+      "ffmpeg_-60": {
+        "hits": 1,
+        "extra": 0,
+        "misses": 5,
+        "events": [
+          [
+            2.0,
+            3.5
+          ]
+        ]
+      },
+      "ffmpeg_-40": {
+        "hits": 1,
+        "extra": 0,
+        "misses": 5,
+        "events": [
+          [
+            2.0,
+            3.5
+          ]
+        ]
+      },
+      "ffmpeg_-30": {
+        "hits": 6,
+        "extra": 0,
+        "misses": 0,
+        "events": [
+          [
+            2.0,
+            3.5
+          ],
+          [
+            5.0,
+            6.25
+          ],
+          [
+            8.0,
+            9.75
+          ],
+          [
+            12.0,
+            13.125
+          ],
+          [
+            15.0,
+            16.5
+          ],
+          [
+            18.0,
+            19.25
+          ]
+        ]
+      },
+      "ffmpeg_-20": {
+        "hits": 6,
+        "extra": 0,
+        "misses": 0,
+        "events": [
+          [
+            2.0,
+            3.5
+          ],
+          [
+            5.0,
+            6.25
+          ],
+          [
+            8.0,
+            9.75
+          ],
+          [
+            12.0,
+            13.125
+          ],
+          [
+            15.0,
+            16.5
+          ],
+          [
+            18.0,
+            19.25
+          ]
+        ]
+      }
+    },
+    "crf32": {
+      "stallstencil": {
+        "hits": 6,
+        "extra": 0,
+        "misses": 0,
+        "events": [
+          [
+            2.0,
+            3.5
+          ],
+          [
+            5.0,
+            6.25
+          ],
+          [
+            8.0,
+            9.75
+          ],
+          [
+            12.0,
+            13.16667
+          ],
+          [
+            15.0,
+            16.5
+          ],
+          [
+            18.0,
+            19.25
+          ]
+        ]
+      },
+      "ffmpeg_-60": {
+        "hits": 1,
+        "extra": 0,
+        "misses": 5,
+        "events": [
+          [
+            2.0,
+            3.5
+          ]
+        ]
+      },
+      "ffmpeg_-40": {
+        "hits": 1,
+        "extra": 0,
+        "misses": 5,
+        "events": [
+          [
+            2.0,
+            3.5
+          ]
+        ]
+      },
+      "ffmpeg_-30": {
+        "hits": 6,
+        "extra": 0,
+        "misses": 0,
+        "events": [
+          [
+            2.0,
+            3.5
+          ],
+          [
+            5.0,
+            6.25
+          ],
+          [
+            8.0,
+            9.75
+          ],
+          [
+            12.0,
+            13.125
+          ],
+          [
+            15.0,
+            16.5
+          ],
+          [
+            18.0,
+            19.25
+          ]
+        ]
+      },
+      "ffmpeg_-20": {
+        "hits": 6,
+        "extra": 0,
+        "misses": 0,
+        "events": [
+          [
+            2.0,
+            3.5
+          ],
+          [
+            5.0,
+            6.25
+          ],
+          [
+            8.0,
+            9.75
+          ],
+          [
+            12.0,
+            13.125
+          ],
+          [
+            15.0,
+            16.5
+          ],
+          [
+            18.0,
+            19.25
+          ]
+        ]
+      }
+    },
+    "control": {
+      "stallstencil": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-60": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-40": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-30": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-20": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      }
+    },
+    "dim": {
+      "stallstencil": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-60": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-40": {
+        "hits": 0,
+        "extra": 0,
+        "misses": 0,
+        "events": []
+      },
+      "ffmpeg_-30": {
+        "hits": 0,
+        "extra": 1,
+        "misses": 0,
+        "events": [
+          [
+            0.0,
+            21.0
+          ]
+        ]
+      },
+      "ffmpeg_-20": {
+        "hits": 0,
+        "extra": 1,
+        "misses": 0,
+        "events": [
+          [
+            0.0,
+            21.0
+          ]
+        ]
+      }
+    }
+  }
+}

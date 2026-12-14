@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stallstencil"
+version = "0.1.0"
+description = "Spatial freeze evidence for screen recordings with moving overlays"
+requires-python = ">=3.10"
+dependencies = ["av>=13", "numpy>=1.24"]
+readme = "README.md"
+license = {file = "LICENSE"}
+
+[project.optional-dependencies]
+bench = ["imageio-ffmpeg>=0.5"]
+
+[project.scripts]
+stallstencil = "stallstencil:main"
+
+[tool.setuptools]
+packages = ["stallstencil"]
+
+[tool.setuptools.package-data]
+stallstencil = ["*.html"]
