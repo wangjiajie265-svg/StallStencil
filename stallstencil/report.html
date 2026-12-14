@@ -1,51 +1,253 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StallStencil | 画面停滞分析</title><style>
-*{box-sizing:border-box}body{margin:0;background:#10141c;color:#e9f0f8;font:14px system-ui,"Microsoft YaHei",sans-serif}
-main{max-width:1100px;margin:auto;padding:32px 28px}header,.flex{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-header{border-bottom:1px solid #303845;padding-bottom:20px}b{font-size:22px;letter-spacing:-.6px}em{color:#a0ebca;font-style:normal}
-small,footer,p{font-size:13px;color:#a8b5ca;line-height:1.8}h1{font-weight:570;font-size:30px;margin-bottom:4px}h3{margin:0;font-size:17px}
-#timeline{height:46px;position:relative;background:repeating-linear-gradient(90deg,#242d3e 0 1px,transparent 1px 2%),#181e2c;border-radius:6px;margin-top:18px}
-#timeline button,#timeline i{position:absolute;top:8px;bottom:8px;border-radius:3px;background:#8b9ff2;min-width:2px;padding:0}
-#timeline button.on{background:#a1f0cf}#timeline i{background:#fb9b68}#scale{margin-top:5px;color:#93a2bb;font:12px Consolas,monospace}
-section{display:grid;grid-template-columns:30% 1fr;gap:15px;margin:24px 0 14px}
-article,aside{background:#1a2130;border:1px solid #303a4f;border-radius:14px;padding:20px}
-button{cursor:pointer;border:0;background:#242e41;color:#ebf3ff;font:15px Consolas,monospace}
-#items{overflow:auto;max-height:415px;margin-top:16px}
-#items button{display:flex;align-items:center;justify-content:space-between;padding:16px 11px;border-radius:7px;width:100%;margin-bottom:6px}
-#items button.on,#items button:hover{background:#a1f0cf;color:#102721}
-#map{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:16px 0;aspect-ratio:16/8}
-#map i{border-radius:3px}.t0{background:#364054}.t1{background:#86e2c0}.t2{background:#ffae76}.t3{background:#a1aaff}
-.legend{display:flex;flex-wrap:wrap;gap:15px;font-size:12px;color:#b6c4d8}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-footer{margin:20px 0}#details{margin-bottom:0}
-@media(max-width:760px){main{padding:20px 15px}section{display:flex;flex-direction:column-reverse}h1{font-size:23px}#map{gap:2px}article,aside{padding:14px}#items{max-height:210px}}
-</style><main>
-<header><b><em>▥</em> StallStencil</b><small>录屏分析　/　离线报告　 ·　16 × 10 区域</small></header>
-<h1 id="headline"></h1><small id="sub"></small>
-<div id="timeline"></div><div class="flex" id="scale"></div>
-<section><aside><h3>停滞片段</h3><div id="items"></div></aside>
-<article><div class="flex"><h3 id="title">区域证据</h3><em id="ratio"></em></div>
-<div id="map"></div>
-<div class="legend"><span><i class="t1"></i>由动转静</span><span><i class="t2"></i>仍有变化</span><span><i class="t3"></i>新增变化</span><span><i class="t0"></i>原先低活动</span></div>
-<p id="details"></p></article></section><div id="gaps"></div>
-<footer>只展示区域变化统计，未嵌入录屏或声音。时间从首帧起算。静态幻灯片、刻意定格和播放暂停也可能被标出。采样时间缺口单独列出。仅凭录屏无法判断是否为网络问题。</footer>
-</main><script>
-const D=__RESULT__, $=id=>document.getElementById(id),E=D.events, len=Math.max(.001,D.last_sample_s);
-const seconds=t=>t.toFixed(2)+' s', pct=x=>Math.round(x*100)+'%';
-$('headline').textContent='发现 '+E.length+' 段疑似停滞，共 '+seconds(E.reduce((n,e)=>n+e.duration,0));
-$('sub').textContent='末次采样 '+seconds(D.last_sample_s)+'　 /　'+D.samples+' 个时间点　 /　'+D.gaps.length+' 个采样缺口';
-for(let i=0;i<=5;i++){let a=document.createElement('span');a.textContent=seconds(len*i/5);$('scale').append(a)}
-function bar(e,tag){let a=document.createElement(tag);a.style.left=(e.start/len*100)+'%';a.style.width=(e.duration/len*100)+'%';a.title=seconds(e.start)+' → '+seconds(e.end);$('timeline').append(a);return a}
-for(const g of D.gaps){bar(g,'i');const a=document.createElement('p');a.textContent='采样缺口　'+seconds(g.start)+' → '+seconds(g.end);$('gaps').append(a)}
-const buttons=E.map((e,j)=>{
- let a=bar(e,'button'),b=document.createElement('button'),t=document.createElement('span');t.textContent=seconds(e.duration);
- b.textContent=String(j+1).padStart(2,'0')+'  /  '+seconds(e.start);b.append(t);$('items').append(b);
- a.onclick=b.onclick=()=>show(j);return [a,b]});
-function show(j){
- let e=E[j];buttons.forEach((els,i)=>els.forEach(a=>a.classList.toggle('on',i===j)));
- $('map').replaceChildren();$('title').textContent=seconds(e.start)+'  →  '+seconds(e.end);
- $('ratio').textContent=pct(e.support)+' 活跃区域停住';
- e.tiles.flat().forEach((v,k)=>{let a=document.createElement('i');a.className='t'+v;a.title=(k%16+1)+' × '+(Math.floor(k/16)+1);$('map').append(a)});
- $('details').textContent='此前活跃 '+e.prior_active+' 格，停滞期间 '+e.moving_tiles+' 格仍有变化。'+(e.resume_fraction===null?'片段在采样边界结束。':'结束时有 '+pct(e.resume_fraction)+' 的停滞区域恢复变化。')
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data:">
+<title>StallStencil · 停滞片段分析</title>
+<style>
+:root{--surface:#151a23;--line:#2a3341;--muted:#9aaabe;--mint:#59e2c1;--gold:#ffac68;--mono:"Cascadia Mono","Consolas",monospace;--num:"Bahnschrift","Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:#0c1017;color:#f1f6fb;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1256px,94%);margin:auto;padding:20px 0 26px}
+header,.row,.brand,.actions,.stat,.legend,nav,.button,button{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between;flex-wrap:wrap}header{margin-bottom:22px}
+.brand{font-size:23px;font-weight:670;letter-spacing:-.8px}.brand small{padding-left:15px;border-left:1px solid #3c4656;letter-spacing:.7px;font-weight:500;margin-left:7px}
+small,footer{color:var(--muted);font-size:12px}h2,h3,p{margin:0}h2{font-size:15px;font-weight:600}h3{font-size:13px;font-weight:500;color:var(--muted)}
+button,.button{background:#202735;font:inherit;font-size:13px;border:1px solid #364252;border-radius:8px;padding:9px 14px;cursor:pointer;color:inherit;justify-content:center}
+button:focus-visible,.button:focus-within,canvas:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button:hover,.button:hover{border-color:#5d8399;background:#263044}button:disabled{opacity:.42;cursor:default}
+button svg,.button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+input[type=file]{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.primary{background:var(--mint);border-color:var(--mint);color:#082623;font-weight:600}.primary:hover{background:#86f4da;border-color:transparent}
+[hidden]{display:none!important}
+.overview,aside,article,.inspector{background:var(--surface);border:1px solid var(--line);border-radius:13px;min-width:0}
+.overview{padding:20px 24px 16px}.stats{display:grid;grid-template-columns:1fr 1.1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+.stat{justify-content:space-between;border-left:1px solid #303946;padding-left:24px}
+.stat:first-child{border:0;padding-left:0}.stat b{font:600 33px var(--num);letter-spacing:-1px}.stat b small{margin-left:5px;font:14px sans-serif}.stat small{display:block}.stat b small{display:inline}.stat:first-child b{color:var(--mint)}
+.timehead{border-top:1px solid #29323f;padding-top:11px;margin-bottom:8px}
+.key{font:11px var(--mono);letter-spacing:.6px;color:#a6b6ca}
+#timeline{height:82px;background:repeating-linear-gradient(90deg,#17202c 0 1px,transparent 1px 2%),#0d121a;border-radius:6px;position:relative;overflow:hidden}
+#timeline button,#timeline i{position:absolute;top:0;bottom:0;background:#53ceb322;border:1px solid #56d8c05c;border-top:3px solid #66d6c3;min-width:2px;padding:0;border-radius:4px;align-items:start;font:12px var(--mono);line-height:31px;color:#a9e7de}
+#timeline button.on{background:#56e3c13b;border-color:var(--mint);color:white}#timeline button:hover{background:#5beac54d}#timeline i{background:#fdad6340;border-color:var(--gold)}
+#signal{width:100%;height:100%;display:block}#scale{font:11px var(--mono);color:#93a4ba;margin-top:8px}
+section{display:grid;grid-template-columns:230px minmax(0,1fr) 232px;gap:14px;margin-top:16px;align-items:stretch}
+aside{padding:16px 10px;display:flex;flex-direction:column}aside .row{padding:2px 6px 14px}
+.tag{font:12px var(--mono);color:#afc0d6;background:#252e3f;border-radius:5px;padding:4px 8px}
+#items{max-height:416px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#415069 #121823}
+#items button{justify-content:flex-start;gap:11px;text-align:left;position:relative;border:1px solid transparent;padding:12px 10px;width:100%;margin-bottom:4px;background:transparent}
+#items button.on{color:var(--mint);border-color:#31524e;background:#173633}
+#items button:hover{background:#20313e}
+#items b{display:block;font:600 15px var(--mono)}#items small{display:block;font:11px var(--mono);margin-top:5px}
+#items .number{color:#8b9cb2;font:12px var(--mono)}#items .on .number{color:var(--mint)}
+#items .duration{font:13px var(--mono);margin-left:auto}
+article{padding:18px}nav{gap:6px}nav button{padding:3px 7px;font-size:17px;line-height:20px}#title{font:600 16px var(--mono)}
+#stage{margin:16px 0 13px;border-radius:7px;background:#0b1118;border:1px solid #34414d;padding:7px}
+#map{width:100%;aspect-ratio:16/9;display:block;cursor:crosshair;outline-offset:4px;touch-action:manipulation}
+.legend{flex-wrap:wrap;gap:11px 17px;color:#abbacf;font-size:12px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+#hint{margin-top:10px;font-size:12px;color:var(--muted)}
+.inspector{padding:18px}.dial{--angle:0deg;position:relative;width:132px;aspect-ratio:1;margin:15px auto;border-radius:50%;background:conic-gradient(var(--mint) var(--angle),#27313e var(--angle))}
+.dial:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#141a22}
+.dial div{display:flex;position:absolute;inset:0;justify-content:center;align-items:center;flex-direction:column}
+.dial b{font:600 32px var(--num);letter-spacing:-1px}.dial small{font-size:11px}
+.inspector .row{line-height:2.1;color:var(--muted);font-size:12px}.inspector .row span{font:14px var(--mono);color:white}
+.inspector .row .orange{color:var(--gold)}
+.probe{border-top:1px solid var(--line);margin-top:14px;padding-top:13px}.probe .row span{font-size:12px}
+#detail{height:56px;width:100%;display:block;margin:9px 0}#reading{line-height:1.65;color:#abbaca;font-size:12px}
+#notice,#gaps p{color:var(--gold);margin-top:12px}footer{margin-top:17px;line-height:1.9}
+dialog{padding:16px;background:var(--surface);border:1px solid #435363;color:white;border-radius:15px;width:min(960px,95%)}dialog::backdrop{background:#04090ecc;backdrop-filter:blur(6px)}
+#video{background:#080a0e;width:100%;max-height:67vh;margin:15px 0;display:block;border-radius:8px}
+#review small{display:block;margin:8px 0}#review .row{gap:7px}
+@media(max-width:1050px){section{grid-template-columns:200px minmax(0,1fr)}.inspector{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:center}.probe{border:0;margin:0;padding:0}.dial{margin:6px auto}.stat{padding-left:12px}.overview{padding:15px}.stat b{font-size:28px}}
+@media(max-width:760px){.brand small,.key{display:none}main{width:94%;padding:13px 0}header{gap:13px;margin-bottom:14px}.brand{font-size:20px}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat:nth-child(3){padding:0;border:0}.stat b{font-size:25px}.stat small{font-size:11px}
+section{display:flex;flex-direction:column;gap:10px}aside{padding:10px}aside .row{padding:0 4px 9px}#items{display:flex;gap:5px;overflow-x:auto}#items button{min-width:136px;width:auto;gap:6px;flex-wrap:wrap;padding:7px;margin-bottom:0}#items .duration{display:none}
+#title{font-size:13px}.inspector{grid-template-columns:1fr 1fr;padding:12px;gap:10px}.probe{grid-column:1/-1}.dial{width:105px}.dial b{font-size:26px}
+article{padding:12px}#scale{font-size:10px}.legend{gap:6px 10px;font-size:11px}.actions{gap:7px}.actions button,.button{padding:7px 9px;font-size:12px}.overview{padding:12px}.timehead small{font-size:10px}#timeline{height:62px}}
+</style>
+<main><header>
+<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#59e2c1"/><path stroke="#0c2a2b" stroke-width="3" d="M8 14v8m5-14v20m5-16v12m5-16v20m5-14v8"/></svg>StallStencil <small>录屏停滞分析</small></div>
+<div class="actions"><label class="button"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>关联本地视频<input id="file" type="file" accept="video/*"></label>
+<button class="primary" id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出时间点</button></div>
+</header>
+<div class="overview">
+<div class="stats" id="stats"></div>
+<div class="row timehead"><h2>画面活动时间轴</h2><small id="scaleNote"></small></div>
+<div id="timeline"><canvas id="signal"></canvas></div><div id="scale" class="row"></div>
+</div>
+<div id="notice" role="status"></div>
+<section>
+<aside><div class="row"><h2>疑似停滞</h2><span class="tag" id="count"></span></div><div id="items"></div></aside>
+<article id="evidence">
+<div class="row"><div id="title"></div><nav><button id="play" hidden>复看</button><button id="prev" title="上一段" aria-label="上一段">‹</button><button id="next" title="下一段" aria-label="下一段">›</button></nav></div>
+<div id="stage"><canvas tabindex="0" id="map" width="800" height="450" aria-label="16 列 10 行区域活动图，方向键选择格子"></canvas></div>
+<div class="legend" id="legend"></div>
+<div id="hint">每格折线表示亮度变化。点选区域查看停滞前后的细节。</div>
+</article>
+<div class="inspector" id="inspector">
+<div><h2>区域证据</h2><div class="dial" id="dial"><div><b id="ratio"></b><small>活跃区域停住</small></div></div></div>
+<div><div class="row">先前活跃<span id="active"></span></div><div class="row">仍有变化<span class="orange" id="moving"></span></div><div class="row">结束时恢复<span id="resumed"></span></div></div>
+<div class="probe"><div class="row"><h3>区域采样</h3><span id="cell"></span></div><canvas id="detail"></canvas><p id="reading"></p></div>
+</div>
+</section>
+<div id="gaps"></div>
+<footer>报告仅包含区域统计，没有录屏画面、文件名或声音。关联的视频仅供本页复看，关闭页面后将解除关联。主动暂停和静态课件也可能触发。采样缺口单列，无法仅凭画面确定网络故障。</footer>
+</main>
+<dialog id="review">
+<div class="row"><h2 id="vtitle">复看本地视频</h2><button id="close">关闭 ✕</button></div>
+<video id="video" controls playsinline preload="metadata" muted></video>
+<div class="row"><button id="vprev">‹ 上一段</button><button id="replay" class="primary">从前 1 秒重播</button><button id="vnext">下一段 ›</button></div>
+<small>时间按录屏首帧起算。请确认选择与分析时相同的原始文件。</small>
+</dialog>
+<script>
+"use strict";
+const D=__RESULT__, $=id=>document.getElementById(id), E=D.events, len=Math.max(.001,D.last_sample_s);
+const pct=x=>Math.round(x*100)+'%', pad=n=>String(n).padStart(2,'0');
+function stamp(t,precise=true){
+ const cs=Math.round(t*100),s=Math.floor(cs/100);
+ return (s>=3600?pad(Math.floor(s/3600))+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)+(precise?'.'+pad(cs%100):'');
 }
-if(E.length)show(0);else{$('items').textContent='未发现符合条件的片段';$('map').style.display='none';$('details').textContent='没有足够的停滞证据。'}
+function add(parent,tag,text,cls=''){const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
+const colors=['#687c94','#59e2c1','#ffaa62','#999aff'],labels=['原先低活动','由动转静','持续变化','新增变化'];
+let selected=0,cell=0,videoURL=null;
+const total=E.reduce((sum,e)=>sum+e.duration,0),longest=E.reduce((max,e)=>Math.max(max,e.duration),0);
+for(const [label,value,unit] of [['疑似停滞',E.length,'段'],['累计时长',total.toFixed(2),'秒'],['最长片段',longest.toFixed(2),'秒'],['采样覆盖至',stamp(D.last_sample_s),'']]){
+ const block=add($('stats'),'div','','stat'), pair=add(block,'div','');
+ add(pair,'small',label);add(add(pair,'b',value),'small',unit);
+}
+$('scaleNote').textContent='变化区域数 · 每 '+D.bin_size+' 次采样取均值';
+$('count').textContent=pad(E.length);
+for(let i=0;i<=5;i++)add($('scale'),'span',stamp(len*i/5,false));
+labels.forEach((v,k)=>{const item=add($('legend'),'span',v),swatch=document.createElement('i');swatch.style.background=colors[k];item.prepend(swatch)});
+function bar(e,tag){
+ const el=add($('timeline'),tag,'');
+ el.style.left=e.start/len*100+'%';el.style.width=e.duration/len*100+'%';
+ el.title=stamp(e.start)+' — '+stamp(e.end);
+ el.setAttribute('aria-label',el.title);
+ return el;
+}
+for(const g of D.gaps){bar(g,'i');add($('gaps'),'p','采样缺口　'+stamp(g.start)+' → '+stamp(g.end))}
+const buttons=E.map((e,j)=>{
+ const a=bar(e,'button'),b=add($('items'),'button','');
+ add(b,'span',pad(j+1),'number');
+ const pair=add(b,'div','');add(pair,'b',stamp(e.start));add(pair,'small','→ '+stamp(e.end));
+ add(b,'span',e.duration.toFixed(2)+' s','duration');
+ a.onclick=b.onclick=()=>show(j);return [a,b];
+});
+function canvas(id){
+ const cv=$(id),r=cv.getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1.5);
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+ const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);return [ctx,r.width,r.height];
+}
+function signal(){
+ const [c,w,h]=canvas('signal'),bins=Math.max(1,Math.round(w/3)),peak=new Float32Array(bins);
+ for(const [t,v] of D.motion){const col=Math.min(bins-1,Math.floor(t/len*bins));peak[col]=Math.max(peak[col],v)}
+ const e=E[selected];
+ for(let i=0;i<bins;i++){
+   const v=peak[i], t=i*len/bins;
+   if(!v)continue;
+   const l=2+v/160*(h-15);
+   c.fillStyle=e&&e.start<=t&&t<e.end?'#aaffed':'#607591';
+   c.fillRect(i*w/bins,h-l-3,Math.max(1,w/bins-1),l);
+ }
+ buttons.forEach(([bar],i)=>bar.textContent=E[i].duration/len*w>24?pad(i+1):'');
+}
+function curve(c,values,color,x,y,w,h,maximum,width){
+ if(!values.length)return;
+ c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.beginPath();
+ values.forEach((v,i)=>c.lineTo(x+w*i/Math.max(1,values.length-1),y+h*(1-Math.log1p(v)/maximum)));
+ c.stroke();
+}
+function inspect(){
+ const e=E[selected];if(!e)return;
+ const [c,w,h]=canvas('map'),dx=w/16,dy=h/10;
+ const scale=Math.max(.01,...e.trace.map(sample=>Math.log1p(Math.max(...sample))));
+ const categories=e.tiles.flat();
+ categories.forEach((v,i)=>{
+   const x=dx*(i%16), y=dy*Math.floor(i/16), color=colors[v];
+   const vals=e.trace.map(sample=>sample[i]);
+   c.fillStyle=color+(i===cell?'62':'24');
+   c.fillRect(x+1,y+1,dx-2,dy-2);
+   c.strokeStyle=i===cell?'#fff':color+'51';c.lineWidth=i===cell?1.8:.7;
+   c.strokeRect(x+1.7,y+1.7,dx-3.4,dy-3.4);
+   curve(c,vals,color,x+4,y+dy*.21,dx-8,dy*.55,scale,w<400 ? .85 : 1.35);
+ });
+ const cat=categories[cell],color=colors[cat],vals=e.trace.map(row=>row[cell]);
+ $('cell').textContent='R'+pad(1+Math.floor(cell/16))+' · C'+pad(cell%16+1);
+ const [g,a,b]=canvas('detail');
+ const split=(e.trace_before-.5)*a/Math.max(1,vals.length-1);
+ g.fillStyle=color+'17';g.fillRect(split,0,a-split,b);
+ g.strokeStyle='#778493';g.setLineDash([3,3]);g.beginPath();g.moveTo(split,0);g.lineTo(split,b);g.stroke();g.setLineDash([]);
+ curve(g,vals,color,0,4,a,b-8,scale,1.8);
+ const mean=arr=>(arr.reduce((sum,v)=>sum+v,0)/arr.length).toFixed(2);
+ $('reading').replaceChildren();
+ add($('reading'),'b',labels[cat]+'　').style.color=color;
+ $('reading').append(mean(vals.slice(0,e.trace_before))+' → '+mean(vals.slice(e.trace_before)));
+ add($('reading'),'div','起点前 '+e.trace_before+' 次与起点后 '+(vals.length-e.trace_before)+' 次平均亮度差，折线采用对数刻度。');
+}
+function scrollToActive(){
+ if(!buttons.length)return;
+ const item=buttons[selected][1],list=$('items');
+ list.scrollLeft+=item.getBoundingClientRect().left-list.getBoundingClientRect().left;
+ list.scrollTop+=item.getBoundingClientRect().top-list.getBoundingClientRect().top;
+}
+function show(j){
+ if(j<0 || j>=E.length)return;
+ selected=j;const e=E[j];
+ cell=Math.max(0,e.tiles.flat().findIndex(v=>v===2||v===3));
+ buttons.forEach((els,i)=>els.forEach(a=>{a.classList.toggle('on',i===j);a.setAttribute('aria-pressed',i===j?'true':'false')}));
+ scrollToActive();
+ $('title').textContent=stamp(e.start)+' → '+stamp(e.end);
+ $('ratio').textContent=pct(e.support);$('dial').style.setProperty('--angle',e.support*360+'deg');
+ $('active').textContent=e.prior_active+' / 160';
+ $('moving').textContent=e.moving_tiles+' 格';
+ $('resumed').textContent=e.resume_fraction===null?'无后续采样':pct(e.resume_fraction);
+ $('prev').disabled=$('vprev').disabled=j===0;
+ $('next').disabled=$('vnext').disabled=j===E.length-1;
+ signal();inspect();
+}
+$('map').onclick=ev=>{
+ const r=$('map').getBoundingClientRect();
+ cell=Math.min(15,Math.floor(16*(ev.clientX-r.left)/r.width))+16*Math.min(9,Math.floor(10*(ev.clientY-r.top)/r.height));
+ inspect();
+};
+$('map').onkeydown=ev=>{
+ const delta={ArrowUp:-16,ArrowDown:16,ArrowRight:1,ArrowLeft:-1}[ev.key];
+ if(delta){ev.preventDefault();cell=Math.max(0,Math.min(159,cell+delta));inspect()}
+};
+$('prev').onclick=()=>show(selected-1);$('next').onclick=()=>show(selected+1);
+$('export').onclick=()=>{
+ const rows=[['type','start_s','end_s','duration_s','frozen_fraction','moving_tiles'],
+ ...E.map(e=>['hold',e.start,e.end,e.duration,e.support,e.moving_tiles]),
+ ...D.gaps.map(e=>['gap',e.start,e.end,e.duration,'',''])];
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}));
+ link.download='StallStencil-events.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+};
+const vid=$('video'),dialog=$('review');
+function review(){
+ const e=E[selected];if(!e||!videoURL)return;
+ if(!dialog.open)dialog.showModal();
+ $('vtitle').textContent='片段 '+pad(selected+1)+'　'+stamp(e.start)+' → '+stamp(e.end);
+ vid.currentTime=Math.max(0,e.start-1);vid.play().catch(()=>{});
+}
+$('file').onchange=()=>{
+ const file=$('file').files[0];if(!file)return;
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ $('notice').textContent='';$('play').hidden=true;
+ videoURL=URL.createObjectURL(file);vid.src=videoURL;
+};
+vid.onloadedmetadata=()=>{
+ if(!Number.isFinite(vid.duration)||Math.abs(vid.duration-D.last_sample_s)>1.5){
+   $('notice').textContent='所选视频时长与报告不符，请重新选择原录屏。';return;
+ }
+ $('play').hidden=false;review();
+};
+vid.onerror=()=>{$('notice').textContent='浏览器无法解码此文件，报告仍可离线查看。'};
+vid.ontimeupdate=()=>{if(dialog.open && E[selected] && vid.currentTime>E[selected].end+1)vid.pause()};
+$('close').onclick=()=>dialog.close();dialog.onclose=()=>vid.pause();
+$('play').onclick=$('replay').onclick=review;
+$('vprev').onclick=()=>{show(selected-1);review()};$('vnext').onclick=()=>{show(selected+1);review()};
+window.addEventListener('resize',()=>{scrollToActive();signal();inspect()});
+if(E.length)show(0);
+else{
+ signal();$('items').textContent='未发现符合条件的片段。';$('evidence').hidden=$('inspector').hidden=true;
+ $('file').parentElement.hidden=true;document.querySelector('section').style.display='block';
+}
 </script></html>

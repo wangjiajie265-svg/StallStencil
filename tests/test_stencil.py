@@ -41,6 +41,22 @@ class TestDetection(unittest.TestCase):
         self.assertEqual(ev["moving_tiles"], 30)
         self.assertEqual(ev["tiles"][0], [1]*13 + [2]*3)
 
+    def test_temporal_evidence(self):
+        r = detect(seq([*range(12), *[12]*80]))
+        event = r["events"][0]
+        self.assertEqual(len(event["trace"]), 12)
+        self.assertEqual(event["trace_before"], 4)
+        self.assertTrue(all(len(values) == 160 for values in event["trace"]))
+        self.assertEqual(event["trace"][0][0], 120)
+        self.assertEqual(event["trace"][-1][0], 0)
+        self.assertEqual(len(r["motion"]), 91)
+
+    def test_long_timeline_stays_bounded(self):
+        result = detect(seq(range(4110)))
+        self.assertLessEqual(len(result["motion"]), 4096)
+        self.assertEqual(result["bin_size"], 2)
+        self.assertEqual(result["motion"][-1], [result["last_sample_s"],160.0])
+
     def test_idle_or_continuous(self):
         for values in (range(100), [0]*100, [0]*30+list(range(30))):
             self.assertFalse(detect(seq(values))["events"])
