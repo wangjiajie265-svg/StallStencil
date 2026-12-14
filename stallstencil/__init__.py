@@ -86,27 +86,33 @@ def detect(source, minimum=.65, quiet=2.2, coverage=.68, gap=.4):
             prev = event = None
         if prev is not None:
             step = delta(frame, prev)
-            active = step > 2*quiet
             while history and last-history[0][0] > .75:
                 history.popleft()
             if event is None and len(history) >= 3 and (step <= quiet).mean() >= .54:
-                eligible = np.mean([x[1] for x in history], axis=0) >= .5
-                if eligible.mean() >= .25 and (step[eligible] <= quiet).mean() >= coverage:
+                local = np.median([x[1] for x in history], axis=0)
+                # Slow real footage can have little motion outside one subject.
+                # Require a relative drop in each tile as well as an absolute cap.
+                eligible = local >= quiet * .45
+                cutoff = np.minimum(quiet, .25 * local)
+                if (eligible.mean() >= .15 and
+                        (step[eligible] <= cutoff[eligible]).mean() >= coverage):
                     event = dict(start=last, ref=prev, eligible=eligible,
-                                 still=np.zeros((ROWS, COLS), dtype=np.int64), count=0)
+                                 still=np.zeros((ROWS, COLS), dtype=np.int64), count=0,
+                                 cutoff=np.where(eligible, cutoff, quiet))
             if event is not None:
                 # A fixed reference rejects slow movement that a frame-to-frame
                 # threshold alone would accumulate as a spurious long freeze.
-                same = (step <= quiet) & (delta(frame, event["ref"]) <= 1.65*quiet)
+                cap = event["cutoff"]
+                same = (step <= cap) & (delta(frame, event["ref"]) <= 1.65*cap)
                 if same[event["eligible"]].mean() >= coverage and same.mean() >= .54:
                     event["still"] += same
                     event["count"] += 1
                 else:
-                    finish(t, active)
+                    finish(t, step > 2*cap)
                     event = None
                     history.clear()
             if event is None:
-                history.append((t, active))
+                history.append((t, step))
         last, prev = t, frame
     if not count:
         raise ValueError("No video samples")

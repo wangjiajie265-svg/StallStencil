@@ -17,6 +17,17 @@ def seq(pattern):
 
 
 class TestDetection(unittest.TestCase):
+    def test_relative_drop_in_low_contrast_subject(self):
+        def partial():
+            for i in range(40):
+                f = np.full((180,320), 80, dtype=np.uint8)
+                f[36:108] += 2 * ((12 if 12 <= i < 28 else i) % 2)
+                f[:18] += 80 * (i % 2)
+                yield i/12, f
+        events = detect(partial())["events"]
+        self.assertEqual(len(events), 1)
+        self.assertAlmostEqual(events[0]["support"], .8)
+
     def test_moving_panel(self):
         def fixture():
             for i in range(42):
